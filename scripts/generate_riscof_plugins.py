@@ -47,7 +47,7 @@ cd WORK_DIR && \\
   cp -r {core_dir}/../verilog/rtl/peripherals/* gen/support/peripherals/; \\
   cp -r {core_dir}/../verilog/rtl/tb/* gen/support/tb/; \\
   cp {core_dir}/rtl/tb/testbench_debug.v gen/support/tb/testbench.v 2>/dev/null || true; \\
-  sandpiper-saas -i {core_dir}/rtl/rv32i_plh.tlv -o rv32i_plh.v --outdir gen --reset0 --clkAlways --inlineGen > /dev/null 2>&1 || test -f gen/rv32i_plh.v; \\
+  sandpiper-saas -i {core_dir}/rtl/rv32i_plh.tlv -o rv32i_plh.v --outdir gen --reset0 --clkAlways --inlineGen --noline > /dev/null 2>&1 || test -f gen/rv32i_plh.v; \\
   VVP_FLAGS=""; \\
   if [ "$$DEBUG_VCD" = "1" ]; then VVP_FLAGS="+debug"; fi; \\
   iverilog -g2005-sv -DSIMULATION -Igen -Igen/support/include -y{core_dir}/rtl -ygen/support/peripherals -ygen/support/src \\
@@ -77,6 +77,26 @@ cd WORK_DIR && \\
     {core_dir}/rtl/src/*.v {core_dir}/rtl/tb/testbench.v -o sim.vvp && \\
   vvp sim.vvp && \\
   tr 'A-F' 'a-f' < DUT-{core_name}.signature > DUT-{core_name}.signature.tmp && \\
+  mv DUT-{core_name}.signature.tmp DUT-{core_name}.signature
+""".strip()
+    if simulator == "bluesim":
+        return f"""
+cd WORK_DIR && \\
+  IMEM_WORDS=$$(wc -l < ./files/text.txt); \\
+  IMEM_SIZE=1; \\
+  while [ $$IMEM_SIZE -lt $$IMEM_WORDS ]; do IMEM_SIZE=$$((IMEM_SIZE * 2)); done; \\
+  if [ $$IMEM_SIZE -lt 8192 ]; then IMEM_SIZE=8192; fi; \\
+  if [ $$IMEM_SIZE -lt 4 ]; then IMEM_SIZE=4; fi; \\
+  while [ $$(wc -l < ./files/text.txt) -lt $$IMEM_SIZE ]; do echo 00000000 >> ./files/text.txt; done; \\
+  DMEM_SIZE={riscof_dmem_size}; \\
+  echo "IMEM_SIZE=$$IMEM_SIZE DMEM_SIZE=$$DMEM_SIZE (text words=$$IMEM_WORDS)"; \\
+  echo "IMEM_SIZE=$$IMEM_SIZE DMEM_SIZE=$$DMEM_SIZE (text words=$$IMEM_WORDS)" > ./words.txt; \\
+  cp {core_dir}/zero.txt ./zero.txt; \\
+  for ((i = 0 ; i < 1024 ; i++)); do echo 0 >> data.txt; done; \\
+  cat data.hex.txt >> data.txt; \\
+  mv data.txt files/data.txt; \\
+  make -C {core_dir} TEXT_SEGMENT_SIM_SIZE=$$IMEM_SIZE DATA_SEGMENT_SIM_SIZE=$$DMEM_SIZE MOUNT_BUILD_DIR=$$PWD/build MOUNT_FILE_DIR=$$PWD/files PROGRAM=hello_world.s sim && \\
+  tr 'A-F' 'a-f' < build/DUT-{core_name}.signature > DUT-{core_name}.signature.tmp && \\
   mv DUT-{core_name}.signature.tmp DUT-{core_name}.signature
 """.strip()
     raise SystemExit(f"Unsupported simulator: {simulator}")
