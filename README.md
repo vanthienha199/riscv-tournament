@@ -39,6 +39,37 @@ All results are public, reproducible, and automatically summarized below.
 
 <!-- TOURNAMENT_REPORT_END -->
 
+## Source Size
+
+*Measured 2026-12-15 with `python3 scripts/code_size.py`*
+
+A code line is a line that is neither blank nor comment-only. Code characters are the non-whitespace characters outside comments. Percentages are relative to the hand-written Verilog core.
+
+- **Core logic** leaves out the memories, register file, GPIO block and package header. The TL-Verilog cores take the register file, GPIO block and package header from `cores/verilog`, so this column compares only the code that differs.
+- **Whole core** counts every RTL file used to build the core, testbenches excluded, including the files the TL-Verilog cores reuse from `cores/verilog`.
+
+### Cores on main
+
+| Core | Core logic files | Core logic code lines | Core logic code chars | Whole core files | Whole core code lines | Whole core code chars |
+|---|---|---|---|---|---|---|
+| bluespec | n/a | n/a | n/a | 11 | 782 (60%) | 18927 (81%) |
+| tlverilog | 1 | 256 (23%) | 7727 (39%) | 6 | 440 (34%) | 11367 (49%) |
+| verilog | 22 | 1123 (100%) | 19647 (100%) | 27 | 1312 (100%) | 23376 (100%) |
+
+### TL-Verilog variants not yet merged
+
+These sources are on branch `hale/adder-sharing` of `vanthienha199/riscv-tournament`. All three pass RISCOF 38/38.
+
+| Source | Core logic code lines | Core logic code chars | Whole core code lines | Whole core code chars |
+|---|---|---|---|---|
+| tlverilog_matched (same structure as the Verilog core) | 266 (24%) | 7873 (40%) | 450 (34%) | 11513 (49%) |
+| tlverilog (one shared ALU adder, block RAM data memory) | 265 (24%) | 7848 (40%) | 451 (34%) | 11642 (50%) |
+| Verilog that SandPiper generates from that tlverilog (`--bestsv --inlineGen`) | 555 (49%) | 20368 (104%) | n/a | n/a |
+
+The `code_stats.pl` character counter from the ICCD 2017 TL-Verilog paper gives the same code-line and code-character totals on these files.
+
+`tlverilog_matched` is the variant built to produce the same hardware as the Verilog core. In a run on 2026-09-01 (Yosys 0.58 `synth_gatemate`, nextpnr-himbaechel for CCGM1A1, `led_binary_counter.s`), it synthesized to 14718 cells, 159 CC_ADDF and 9223 CC_DFF with 12.99 MHz routed. The Verilog core in that run gave 14457 cells, 160 CC_ADDF and 9234 CC_DFF with 16.01 MHz routed. These are Yosys cell counts, not the CPE_LT figures above, and they were not re-run for this update.
+
 ## Quick start
 
 ```bash
